@@ -1,0 +1,55 @@
+# ScamSense TH
+
+ระบบคัดกรองและประเมินความเสี่ยงสายสนทนาภาษาไทย (5–15 วินาทีแรก) ด้วย AI:
+- **Speech-to-Text (ASR):** Thonburian Whisper Medium (แปลงเป็นโมเดล CTranslate2 int8 เพื่อความเร็วและการใช้ทรัพยากรที่ต่ำ)
+- **Scam Classification:** WangchanBERTa (Fine-tuned สำหรับจำแนกสายมิจฉาชีพภาษาไทย)
+- **Web Interface:** FastAPI + TailwindCSS (รองรับทั้งการอัปโหลดไฟล์, อัดเสียงสดผ่านไมโครโฟน, และโหมดทดสอบด้วยข้อความ)
+
+---
+
+## โครงสร้างโปรเจกต์
+
+```text
+scamsense-web/
+├── app.py                  # FastAPI Backend API และโมเดล inference
+├── templates/
+│   └── index.html          # Frontend UI (TailwindCSS + JavaScript)
+├── models/
+│   ├── WangchanBERTa/      # โมเดล Sequence Classification
+│   └── whisper-th-medium-ct2/  # โมเดล faster-whisper CTranslate2
+├── real_test/              # ชุดไฟล์เสียงทดสอบ (.m4a, .wav, .mp3)
+├── requirements.txt        # Python Dependencies
+├── .gitignore
+└── README.md
+```
+
+---
+
+## การติดตั้งและการใช้งาน
+
+### 1. ติดตั้ง Dependencies
+แนะนำให้สร้างและใช้งาน Virtual Environment:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+> **หมายเหตุ:** หากระบบไม่มีโปรแกรม `ffmpeg` ตัวแพ็กเกจ `imageio-ffmpeg` ที่ติดตั้งผ่าน `requirements.txt` จะถูกนำมาใช้โดยอัตโนมัติ
+
+### 2. รันเซิร์ฟเวอร์
+
+```bash
+uvicorn app:app --reload --port 8000
+```
+
+เปิดเว็บเบราว์เซอร์ไปที่: [http://localhost:8000](http://localhost:8000)
+
+---
+
+## คุณสมบัติเด่นที่ปรับปรุงแล้ว
+- **Fast Startup & Clean Lifecycle:** โหลดโมเดลผ่าน FastAPI `lifespan` ไม่เกิดปัญหาโหลดซ้ำเมื่อรัน multi-workers
+- **High Performance Audio Clipping:** ตัดเสียงผ่าน FFmpeg `-t` ตั้งแต่ขั้นตอนแปลงไฟล์ ช่วยลดเวลาและหน่วยความจำ RAM อย่างมาก
+- **Memory Safety & File Leak Prevention:** สตรีมไฟล์อัปโหลดเป็นชิ้นส่วน (Chunks) พร้อมจำกัดขนาดไม่เกิน 50MB และจัดการลบไฟล์ชั่วคราวอย่างรัดกุม
+- **Extended Token Context:** ขยายขนาด Context Window ใน WangchanBERTa (`max_length=416`) เพื่อให้อ่านบทสนทนาได้ครบถ้วนโดยไม่ตัดตอนประโยคสำคัญ

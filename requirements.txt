@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-multipart
+torch
+transformers
+accelerate
+sentencepiece
+protobuf
+librosa
+soundfile
+faster-whisper
+imageio-ffmpeg

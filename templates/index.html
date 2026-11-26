@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamSense TH</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+      background-color: #FAFAFA;
+      color: #09090B;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 2.5px solid #E4E4E7;
+      border-top-color: #18181B;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .rec-dot { animation: pulseDot 1s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-7">
+
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-zinc-200">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-zinc-950">ScamSense TH</h1>
+        <p class="text-sm text-zinc-500 mt-0.5">ระบบคัดกรองและประเมินความเสี่ยงสายสนทนาภาษาไทย (5–15 วินาทีแรก)</p>
+      </div>
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        Thonburian Whisper Medium + WangchanBERTa
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <section class="lg:col-span-5 bg-white border border-zinc-200 rounded-xl shadow-sm p-5">
+        <div class="grid grid-cols-2 p-1 bg-zinc-100 rounded-lg mb-5">
+          <button id="tab-audio" onclick="switchTab('audio')"
+            class="py-2 px-3 text-sm font-semibold rounded-md transition-all bg-white text-zinc-950 shadow-sm">
+            เสียงสนทนา (Audio)
+          </button>
+          <button id="tab-text" onclick="switchTab('text')"
+            class="py-2 px-3 text-sm font-medium rounded-md transition-all text-zinc-500 hover:text-zinc-900">
+            พิมพ์ข้อความ (Text)
+          </button>
+        </div>
+
+        <div id="panel-audio" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-2">
+              1. อัปโหลดไฟล์ หรือบันทึกเสียงผ่านไมโครโฟน
+            </label>
+            <div class="border border-dashed border-zinc-300 rounded-lg p-4 bg-zinc-50/70 hover:border-zinc-400 transition-colors">
+              <input id="file-input" type="file" accept=".m4a,.wav,.mp3,.webm,.ogg,audio/*" class="hidden" />
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                <button type="button" onclick="document.getElementById('file-input').click()"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-300 text-zinc-800 hover:bg-zinc-50 transition">
+                  เลือกไฟล์เสียง
+                </button>
+                <span class="text-xs text-zinc-400">หรือ</span>
+                <button id="btn-record" type="button" onclick="toggleRecording()"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-300 text-zinc-800 hover:bg-red-50 hover:border-red-300 hover:text-red-700 transition">
+                  <span id="rec-indicator" class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                  <span id="rec-label">บันทึกเสียงพูด</span>
+                </button>
+              </div>
+              <p id="rec-timer" class="hidden text-center text-xs font-medium text-red-600 font-mono-num mt-2.5">
+                กำลังบันทึก... 00:00
+              </p>
+              <p class="text-center text-[11px] text-zinc-400 mt-2">รองรับไฟล์ .m4a, .wav, .mp3 หรืออัดเสียงสด</p>
+            </div>
+
+            <div id="audio-preview-box" class="hidden mt-3 p-3 rounded-lg bg-zinc-50 border border-zinc-200">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span id="audio-filename" class="text-xs font-semibold text-zinc-800 truncate"></span>
+                <button type="button" onclick="clearAudio()"
+                  class="text-xs text-zinc-400 hover:text-red-600 shrink-0 font-medium">
+                  ล้างไฟล์
+                </button>
+              </div>
+              <audio id="audio-player" controls class="w-full h-9"></audio>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-2">
+              2. ช่วงเวลาที่ใช้วิเคราะห์ (Time Window)
+            </label>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" data-val="5 วินาที" onclick="selectWindow(this)"
+                class="win-btn py-2 px-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 transition">5 วินาที</button>
+              <button type="button" data-val="10 วินาที" onclick="selectWindow(this)"
+                class="win-btn py-2 px-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 transition">10 วินาที</button>
+              <button type="button" data-val="15 วินาที" onclick="selectWindow(this)"
+                class="win-btn py-2 px-2 text-xs font-semibold rounded-lg border border-zinc-900 bg-zinc-900 text-white transition">15 วินาที</button>
+              <button type="button" data-val="เต็มคลิป" onclick="selectWindow(this)"
+                class="win-btn py-2 px-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 transition">เต็มคลิป</button>
+            </div>
+          </div>
+
+          <button id="btn-analyze-audio" type="button" onclick="analyzeAudio()"
+            class="w-full py-2.5 px-4 rounded-lg bg-zinc-950 hover:bg-zinc-800 disabled:bg-zinc-400 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+            วิเคราะห์สายสนทนา
+          </button>
+
+          <div class="pt-4 border-t border-zinc-200">
+            <div class="text-xs font-semibold text-zinc-500 mb-2.5">ไฟล์ตัวอย่างจากชุดทดสอบจริง (คลิกเพื่อเลือก)</div>
+            <div id="audio-examples-list" class="space-y-1.5 text-xs text-zinc-500">
+              กำลังโหลดรายการไฟล์ตัวอย่าง...
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-text" class="hidden space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="text-input" class="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                ข้อความบทสนทนาภาษาไทย
+              </label>
+              <button type="button" onclick="clearText()" class="text-xs text-zinc-400 hover:text-zinc-700">
+                ล้างข้อความ
+              </button>
+            </div>
+            <textarea id="text-input" rows="6"
+              placeholder="พิมพ์หรือวางบทสนทนาที่ต้องการทดสอบโมเดล WangchanBERTa โดยตรง..."
+              class="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900 resize-y leading-relaxed"></textarea>
+          </div>
+
+          <button id="btn-analyze-text" type="button" onclick="analyzeText()"
+            class="w-full py-2.5 px-4 rounded-lg bg-zinc-950 hover:bg-zinc-800 disabled:bg-zinc-400 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+            วิเคราะห์ข้อความ
+          </button>
+
+          <div class="pt-4 border-t border-zinc-200">
+            <div class="text-xs font-semibold text-zinc-500 mb-2.5">ตัวอย่างประโยคทดสอบ (คลิกเพื่อใส่ข้อความ)</div>
+            <div class="space-y-1.5">
+              <button type="button" onclick="fillPreset('bank_real')"
+                class="w-full text-left px-3 py-2 rounded-lg border border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50 transition">
+                <div class="text-xs font-semibold text-zinc-800">สายปกติแต่มีคำเสี่ยง • ธนาคารแจ้งระงับบัตร</div>
+                <div class="text-[11px] text-zinc-500 truncate mt-0.5">สวัสดีครับ โทรจากฝ่ายป้องกันทุจริตของธนาคารนะครับ...</div>
+              </button>
+              <button type="button" onclick="fillPreset('ambiguous')"
+                class="w-full text-left px-3 py-2 rounded-lg border border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50 transition">
+                <div class="text-xs font-semibold text-zinc-800">เคสก้ำกึ่ง • แจ้งค้างชำระสินเชื่อ</div>
+                <div class="text-[11px] text-zinc-500 truncate mt-0.5">สวัสดีครับ โทรจากฝ่ายติดตามหนี้สินนะครับ ตามที่คุณมียอดค้างชำระ...</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 space-y-5">
+        <div id="error-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 font-medium"></div>
+
+        <div id="result-card" class="bg-white border border-zinc-200 rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-center">
+          <div class="text-center py-6">
+            <div class="text-sm font-semibold text-zinc-900">รอรับข้อมูลเพื่อตรวจสอบ</div>
+            <p class="text-xs text-zinc-500 mt-1">เลือกไฟล์เสียง บันทึกเสียง หรือพิมพ์ข้อความทางด้านซ้าย แล้วกดปุ่มวิเคราะห์</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-xl shadow-sm p-5 min-h-[160px] flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-semibold tracking-wide text-zinc-500 uppercase">ข้อความที่ใช้ประเมิน (Transcript)</span>
+            <span id="transcript-hint" class="text-[11px] text-zinc-400">แสดงข้อความที่ถอดได้พร้อมคำเฝ้าระวัง</span>
+          </div>
+          <div id="transcript-box"
+            class="flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-sm leading-relaxed text-zinc-400 break-words">
+            ยังไม่มีข้อความสำหรับวิเคราะห์...
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const RISK_KEYWORDS = [
+      "สถานีตำรวจ", "พัสดุผิดกฎหมาย", "อายัดบัญชี", "ยืนยันตัวตน",
+      "กรมสรรพากร", "หมายจับ", "โอนเงิน", "ผิดกฎหมาย", "ตำรวจ",
+      "อายัด", "บัญชี", "ธนาคาร", "พัสดุ", "ศาล", "คดี", "รหัส", "OTP",
+      "รางวัลเงินสด", "ค่าธรรมเนียม", "ถูกแฮ็ก", "โอนออก", "เรื่องด่วน",
+      "ยืมเงิน", "แอดไลน์", "ฝ่ายกฎหมาย", "ค้างชำระ", "ทุจริต"
+    ];
+
+    const TEXT_PRESETS = {
+      bank_real: "สวัสดีครับ โทรจากฝ่ายป้องกันทุจริตของธนาคารนะครับ พอดีระบบตรวจพบรายการรูดบัตรเครดิตผิดปกติที่ต่างประเทศเมื่อสักครู่ ไม่ทราบว่าคุณทำรายการเองไหมครับ ถ้าไม่ได้ทำเดี๋ยวผมช่วยอายัดบัตรใบเดิมให้ทันทีเลยครับ",
+      ambiguous: "สวัสดีครับ โทรจากฝ่ายติดตามหนี้สินนะครับ ตามที่คุณมียอดค้างชำระสินเชื่อเกินกำหนดมาสองงวดแล้ว หากไม่ชำระเข้ามาภายในเย็นนี้ ทางบริษัทจำเป็นต้องส่งเรื่องให้ฝ่ายกฎหมายดำเนินการตามขั้นตอนต่อไปนะครับ"
+    };
+
+    let selectedFile = null;
+    let selectedExample = null;
+    let selectedWindow = "15 วินาที";
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recTimerId = null;
+    let recSeconds = 0;
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function highlightText(text, isRisky) {
+      let safe = escapeHtml(text);
+      const sorted = [...RISK_KEYWORDS].sort((a, b) => b.length - a.length);
+      const escapedKws = sorted.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const regex = new RegExp("(" + escapedKws.join("|") + ")", "g");
+      const cls = isRisky
+        ? "bg-red-100 text-red-800 border border-red-200 px-1.5 py-0.5 rounded font-semibold"
+        : "bg-zinc-200/80 text-zinc-800 px-1.5 py-0.5 rounded font-medium";
+      return safe.replace(regex, `<span class="${cls}">$1</span>`);
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("error-banner");
+      if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function switchTab(tab) {
+      showError("");
+      const tabAudio = document.getElementById("tab-audio");
+      const tabText = document.getElementById("tab-text");
+      const panelAudio = document.getElementById("panel-audio");
+      const panelText = document.getElementById("panel-text");
+      if (tab === "audio") {
+        tabAudio.className = "py-2 px-3 text-sm font-semibold rounded-md transition-all bg-white text-zinc-950 shadow-sm";
+        tabText.className = "py-2 px-3 text-sm font-medium rounded-md transition-all text-zinc-500 hover:text-zinc-900";
+        panelAudio.classList.remove("hidden");
+        panelText.classList.add("hidden");
+      } else {
+        tabText.className = "py-2 px-3 text-sm font-semibold rounded-md transition-all bg-white text-zinc-950 shadow-sm";
+        tabAudio.className = "py-2 px-3 text-sm font-medium rounded-md transition-all text-zinc-500 hover:text-zinc-900";
+        panelText.classList.remove("hidden");
+        panelAudio.classList.add("hidden");
+      }
+    }
+
+    function selectWindow(btn) {
+      selectedWindow = btn.dataset.val;
+      document.querySelectorAll(".win-btn").forEach(b => {
+        b.className = "win-btn py-2 px-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 transition";
+      });
+      btn.className = "win-btn py-2 px-2 text-xs font-semibold rounded-lg border border-zinc-900 bg-zinc-900 text-white transition";
+    }
+
+    function renderIdle() {
+      const card = document.getElementById("result-card");
+      card.className = "bg-white border border-zinc-200 rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-center";
+      card.innerHTML = `
+        <div class="text-center py-6">
+          <div class="text-sm font-semibold text-zinc-900">รอรับข้อมูลเพื่อตรวจสอบ</div>
+          <p class="text-xs text-zinc-500 mt-1">เลือกไฟล์เสียง บันทึกเสียง หรือพิมพ์ข้อความทางด้านซ้าย แล้วกดปุ่มวิเคราะห์</p>
+        </div>`;
+      const tbox = document.getElementById("transcript-box");
+      tbox.className = "flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-sm leading-relaxed text-zinc-400 break-words";
+      tbox.textContent = "ยังไม่มีข้อความสำหรับวิเคราะห์...";
+      document.getElementById("transcript-hint").textContent = "แสดงข้อความที่ถอดได้พร้อมคำเฝ้าระวัง";
+    }
+
+    function renderReady(name) {
+      const card = document.getElementById("result-card");
+      card.className = "bg-white border border-blue-200 border-l-4 border-l-blue-600 rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-center";
+      card.innerHTML = `
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 mb-3">
+            พร้อมตรวจสอบ • READY
+          </span>
+          <div class="text-base font-semibold text-zinc-900 break-all">${escapeHtml(name)}</div>
+          <p class="text-xs text-zinc-500 mt-1.5">กดปุ่ม <b class="text-zinc-800">วิเคราะห์สายสนทนา</b> เพื่อเริ่มถอดเสียงและประเมินความเสี่ยง</p>
+        </div>`;
+      const tbox = document.getElementById("transcript-box");
+      tbox.className = "flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-sm leading-relaxed text-zinc-400 break-words";
+      tbox.textContent = "รอผลลัพธ์จากการถอดเสียง...";
+    }
+
+    function renderLoading(label) {
+      const card = document.getElementById("result-card");
+      card.className = "bg-white border border-zinc-200 rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-center";
+      card.innerHTML = `
+        <div class="flex items-center gap-4">
+          <div class="spinner shrink-0"></div>
+          <div>
+            <div class="text-sm font-semibold text-zinc-900">กำลังประมวลผล...</div>
+            <p class="text-xs text-zinc-500 mt-0.5">${escapeHtml(label)}</p>
+          </div>
+        </div>`;
+      const tbox = document.getElementById("transcript-box");
+      tbox.className = "flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 space-y-2.5";
+      tbox.innerHTML = `
+        <div class="h-3 bg-zinc-200 rounded w-11/12 animate-pulse"></div>
+        <div class="h-3 bg-zinc-200 rounded w-9/12 animate-pulse"></div>
+        <div class="h-3 bg-zinc-200 rounded w-6/12 animate-pulse"></div>`;
+    }
+
+    function renderResult(data) {
+      if (data.empty) {
+        const card = document.getElementById("result-card");
+        card.className = "bg-white border border-zinc-200 rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-center text-center";
+        card.innerHTML = `
+          <div class="text-sm font-semibold text-zinc-900">ไม่พบเสียงพูดในไฟล์ที่เลือก</div>
+          <p class="text-xs text-zinc-500 mt-1">กรุณาตรวจสอบไมโครโฟนหรือลองเลือกไฟล์เสียงอื่น</p>`;
+        return;
+      }
+
+      const scam = Number(data.scam_prob);
+      const normal = Number(data.normal_prob);
+      let topBorder, badgeCls, badgeText, headline, scoreColor, mainScore, isRisky;
+
+      if (scam >= 65) {
+        topBorder = "border-red-200 border-t-4 border-t-red-600";
+        badgeCls = "bg-red-50 text-red-700 border-red-200";
+        badgeText = "สายมิจฉาชีพ • HIGH RISK";
+        headline = "แจ้งเตือน: พบพฤติกรรมมิจฉาชีพ";
+        scoreColor = "text-red-600";
+        mainScore = scam.toFixed(1) + "%";
+        isRisky = true;
+      } else if (scam >= 35) {
+        topBorder = "border-amber-200 border-t-4 border-t-amber-500";
+        badgeCls = "bg-amber-50 text-amber-800 border-amber-200";
+        badgeText = "น่าสงสัย / ก้ำกึ่ง • SUSPICIOUS";
+        headline = "ควรเฝ้าระวัง: บทสนทนามีลักษณะก้ำกึ่ง";
+        scoreColor = "text-amber-600";
+        mainScore = scam.toFixed(1) + "%";
+        isRisky = true;
+      } else {
+        topBorder = "border-emerald-200 border-t-4 border-t-emerald-600";
+        badgeCls = "bg-emerald-50 text-emerald-700 border-emerald-200";
+        badgeText = "สายปลอดภัย • NORMAL";
+        headline = "สายสนทนาปกติ ไม่พบความเสี่ยง";
+        scoreColor = "text-emerald-600";
+        mainScore = normal.toFixed(1) + "%";
+        isRisky = false;
+      }
+
+      const card = document.getElementById("result-card");
+      card.className = `bg-white border ${topBorder} rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-between`;
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeCls}">${badgeText}</span>
+          <span class="text-xs text-zinc-500">
+            ${escapeHtml(data.meta)} &bull; ประมวลผล <b class="text-zinc-900 font-mono-num">${Number(data.elapsed).toFixed(2)}s</b>
+          </span>
+        </div>
+        <div class="flex flex-wrap items-baseline justify-between gap-3 mb-5">
+          <h2 class="text-lg sm:text-xl font-bold text-zinc-950">${headline}</h2>
+          <div class="text-3xl font-extrabold font-mono-num ${scoreColor}">${mainScore}</div>
+        </div>
+        <div class="bg-zinc-50 border border-zinc-200 rounded-lg p-3.5 space-y-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-zinc-700">ความเสี่ยงมิจฉาชีพ (Scam)</span>
+              <span class="font-semibold text-red-600 font-mono-num">${scam.toFixed(2)}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden">
+              <div class="h-full bg-red-600 rounded-full transition-all duration-500" style="width:${scam}%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-zinc-700">สายสนทนาปกติ (Normal)</span>
+              <span class="font-semibold text-emerald-600 font-mono-num">${normal.toFixed(2)}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width:${normal}%"></div>
+            </div>
+          </div>
+        </div>`;
+
+      const tbox = document.getElementById("transcript-box");
+      tbox.className = "flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-[15px] leading-relaxed text-zinc-900 break-words";
+      tbox.innerHTML = `“${highlightText(data.transcript, isRisky)}”`;
+      document.getElementById("transcript-hint").textContent = isRisky
+        ? "ไฮไลต์สีแดง = คำที่พบบ่อยในสายมิจฉาชีพ"
+        : "ไฮไลต์สีเทา = คำเฝ้าระวัง แต่บริบทโดยรวมปลอดภัย";
+    }
+
+    document.getElementById("file-input").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      setSelectedAudioFile(f);
+    });
+
+    function setSelectedAudioFile(file) {
+      showError("");
+      selectedFile = file;
+      selectedExample = null;
+      highlightExampleRow(null);
+      document.getElementById("audio-player").src = URL.createObjectURL(file);
+      document.getElementById("audio-filename").textContent = file.name;
+      document.getElementById("audio-preview-box").classList.remove("hidden");
+      renderReady(file.name);
+    }
+
+    function clearAudio() {
+      selectedFile = null;
+      selectedExample = null;
+      document.getElementById("file-input").value = "";
+      document.getElementById("audio-player").src = "";
+      document.getElementById("audio-preview-box").classList.add("hidden");
+      highlightExampleRow(null);
+      renderIdle();
+    }
+
+    async function toggleRecording() {
+      showError("");
+      const btn = document.getElementById("btn-record");
+      const label = document.getElementById("rec-label");
+      const dot = document.getElementById("rec-indicator");
+      const timerEl = document.getElementById("rec-timer");
+
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          clearInterval(recTimerId);
+          stream.getTracks().forEach(t => t.stop());
+          const mime = mediaRecorder.mimeType || "audio/webm";
+          const ext = mime.includes("mp4") ? "m4a" : "webm";
+          const blob = new Blob(audioChunks, { type: mime });
+          const file = new File([blob], `recorded_call.${ext}`, { type: mime });
+          btn.className = "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg bg-white border border-zinc-300 text-zinc-800 hover:bg-red-50 hover:border-red-300 hover:text-red-700 transition";
+          label.textContent = "บันทึกเสียงพูด";
+          dot.classList.remove("rec-dot");
+          timerEl.classList.add("hidden");
+          setSelectedAudioFile(file);
+        };
+        mediaRecorder.start();
+        recSeconds = 0;
+        btn.className = "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-lg bg-red-600 border border-red-600 text-white hover:bg-red-700 transition";
+        label.textContent = "หยุดบันทึก";
+        dot.classList.add("rec-dot");
+        timerEl.classList.remove("hidden");
+        timerEl.textContent = "กำลังบันทึก... 00:00";
+        recTimerId = setInterval(() => {
+          recSeconds++;
+          const m = String(Math.floor(recSeconds / 60)).padStart(2, "0");
+          const s = String(recSeconds % 60).padStart(2, "0");
+          timerEl.textContent = `กำลังบันทึก... ${m}:${s}`;
+        }, 1000);
+
+        const card = document.getElementById("result-card");
+        card.className = "bg-red-50/70 border border-red-200 rounded-xl shadow-sm p-6 min-h-[248px] flex flex-col justify-center text-center";
+        card.innerHTML = `
+          <div class="inline-flex items-center justify-center gap-2.5 mb-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-600 rec-dot"></span>
+            <span class="text-sm font-semibold text-red-900">กำลังบันทึกเสียงผ่านไมโครโฟน...</span>
+          </div>
+          <p class="text-xs text-red-700/80">พูดบทสนทนาที่ต้องการทดสอบ แล้วกดปุ่มหยุดบันทึกเมื่อเสร็จสิ้น</p>`;
+      } catch (err) {
+        showError("ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาเปิดผ่าน http://localhost:8000 และอนุญาตสิทธิ์ไมโครโฟน");
+      }
+    }
+
+    async function loadExamples() {
+      const box = document.getElementById("audio-examples-list");
+      try {
+        const res = await fetch("/api/examples");
+        const data = await res.json();
+        if (!data.examples || data.examples.length === 0) {
+          box.innerHTML = `<div class="text-xs text-zinc-400">ไม่พบไฟล์ตัวอย่างในโฟลเดอร์ real_test</div>`;
+          return;
+        }
+        box.innerHTML = data.examples.map(item => `
+          <button type="button" data-fname="${escapeHtml(item.filename)}" onclick="selectExample('${escapeHtml(item.filename)}')"
+            class="ex-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-50 transition text-left">
+            <span class="text-xs font-medium text-zinc-800 font-mono-num truncate">${escapeHtml(item.filename)}</span>
+            <span class="text-[11px] text-zinc-500 shrink-0">${escapeHtml(item.tag)}</span>
+          </button>
+        `).join("");
+      } catch {
+        box.innerHTML = `<div class="text-xs text-zinc-400">ไม่สามารถโหลดรายการไฟล์ตัวอย่างได้</div>`;
+      }
+    }
+
+    function highlightExampleRow(fname) {
+      document.querySelectorAll(".ex-row").forEach(el => {
+        el.className = (fname && el.dataset.fname === fname)
+          ? "ex-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-zinc-900 bg-zinc-50 transition text-left"
+          : "ex-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-50 transition text-left";
+      });
+    }
+
+    function selectExample(filename) {
+      showError("");
+      selectedFile = null;
+      selectedExample = filename;
+      document.getElementById("file-input").value = "";
+      highlightExampleRow(filename);
+      document.getElementById("audio-player").src = `/api/example_audio/${encodeURIComponent(filename)}`;
+      document.getElementById("audio-filename").textContent = filename;
+      document.getElementById("audio-preview-box").classList.remove("hidden");
+      renderReady(filename);
+    }
+
+    function fillPreset(key) {
+      showError("");
+      document.getElementById("text-input").value = TEXT_PRESETS[key];
+    }
+
+    function clearText() {
+      showError("");
+      document.getElementById("text-input").value = "";
+      renderIdle();
+    }
+
+    async function analyzeAudio() {
+      showError("");
+      if (!selectedFile && !selectedExample) {
+        showError("กรุณาเลือกไฟล์เสียง บันทึกเสียง หรือเลือกไฟล์ตัวอย่างด้านล่างก่อนกดวิเคราะห์");
+        return;
+      }
+      const btn = document.getElementById("btn-analyze-audio");
+      btn.disabled = true;
+      btn.textContent = "กำลังวิเคราะห์...";
+      renderLoading(`ถอดเสียง (${selectedWindow}) ด้วย Thonburian Whisper Medium และประเมินความเสี่ยง`);
+
+      try {
+        const fd = new FormData();
+        fd.append("clip_option", selectedWindow);
+        if (selectedFile) fd.append("file", selectedFile);
+        else fd.append("example_name", selectedExample);
+
+        const res = await fetch("/api/analyze_audio", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "เกิดข้อผิดพลาดในการวิเคราะห์เสียง");
+        renderResult(data);
+      } catch (err) {
+        showError(err.message);
+        renderIdle();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "วิเคราะห์สายสนทนา";
+      }
+    }
+
+    async function analyzeText() {
+      showError("");
+      const text = document.getElementById("text-input").value.trim();
+      if (!text) {
+        showError("กรุณาพิมพ์หรือวางข้อความบทสนทนาก่อนกดวิเคราะห์");
+        return;
+      }
+      const btn = document.getElementById("btn-analyze-text");
+      btn.disabled = true;
+      btn.textContent = "กำลังวิเคราะห์...";
+      renderLoading("กำลังประเมินข้อความด้วย WangchanBERTa");
+
+      try {
+        const res = await fetch("/api/analyze_text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "เกิดข้อผิดพลาดในการวิเคราะห์ข้อความ");
+        renderResult(data);
+      } catch (err) {
+        showError(err.message);
+        renderIdle();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "วิเคราะห์ข้อความ";
+      }
+    }
+
+    loadExamples();
+  </script>
+</body>
+</html>
