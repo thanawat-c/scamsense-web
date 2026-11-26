@@ -25,6 +25,13 @@ scamsense-web/
 
 ---
 
+## โมเดล AI ที่ใช้งาน (Hosted on Hugging Face Hub)
+โมเดลทั้งหมดถูกโฮสต์ไว้บน Hugging Face Hub เมื่อรันระบบครั้งแรก โมเดลจะถูกดาวน์โหลดและบันทึกแคชไว้ในเครื่องให้อัตโนมัติ:
+- **Scam Classifier:** [`thanawatcauynukul/scamsense-wangchanberta`](https://huggingface.co/thanawatcauynukul/scamsense-wangchanberta) (WangchanBERTa Sequence Classification)
+- **Speech-to-Text (ASR):** [`thanawatcauynukul/scamsense-whisper-ct2`](https://huggingface.co/thanawatcauynukul/scamsense-whisper-ct2) (Thonburian Whisper Medium int8 CTranslate2)
+
+---
+
 ## การติดตั้งและการใช้งาน
 
 ### 1. ติดตั้ง Dependencies

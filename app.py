@@ -29,6 +29,10 @@ MODEL_PATH = os.path.join(BASE_DIR, "models", "WangchanBERTa")
 WHISPER_CT2_PATH = os.path.join(BASE_DIR, "models", "whisper-th-medium-ct2")
 REAL_TEST_DIR = os.path.join(BASE_DIR, "real_test")
 
+# Hugging Face Repositories (ดาวน์โหลดอัตโนมัติหากไม่มีโฟลเดอร์ในเครื่อง)
+HF_WANGCHANBERTA_REPO = "thanawatcauynukul/scamsense-wangchanberta"
+HF_WHISPER_CT2_REPO = "thanawatcauynukul/scamsense-whisper-ct2"
+
 MAX_UPLOAD_SIZE = 50 * 1024 * 1024  # 50 MB
 ALLOWED_AUDIO_EXTENSIONS = {".m4a", ".wav", ".mp3", ".webm", ".ogg", ".aac", ".flac"}
 CLIP_OPTIONS_MAP = {
@@ -60,20 +64,16 @@ model_lock = threading.Lock()
 def load_models():
     global asr_model, tokenizer, scam_model
 
-    if not os.path.isdir(MODEL_PATH):
-        raise RuntimeError(f"ไม่พบโฟลเดอร์โมเดล WangchanBERTa ที่: {MODEL_PATH}")
+    # เลือกใช้โฟลเดอร์ในเครื่องถ้ามี หากไม่มีจะดาวน์โหลดจาก Hugging Face Hub อัตโนมัติ
+    whisper_source = WHISPER_CT2_PATH if os.path.isdir(WHISPER_CT2_PATH) else HF_WHISPER_CT2_REPO
+    scam_source = MODEL_PATH if os.path.isdir(MODEL_PATH) else HF_WANGCHANBERTA_REPO
 
-    if not os.path.isdir(WHISPER_CT2_PATH):
-        raise RuntimeError(
-            "ไม่พบโฟลเดอร์ models/whisper-th-medium-ct2 กรุณารันคำสั่งแปลงโมเดลก่อนครับ"
-        )
+    print(f"กำลังโหลด Thonburian Whisper Medium (faster-whisper int8) จาก: {whisper_source} ...")
+    asr_model = WhisperModel(whisper_source, device="cpu", compute_type="int8")
 
-    print("กำลังโหลด Thonburian Whisper Medium (faster-whisper int8) ...")
-    asr_model = WhisperModel(WHISPER_CT2_PATH, device="cpu", compute_type="int8")
-
-    print(f"กำลังโหลด WangchanBERTa บนอุปกรณ์: {device} ...")
+    print(f"กำลังโหลด WangchanBERTa จาก: {scam_source} บนอุปกรณ์: {device} ...")
     tokenizer = AutoTokenizer.from_pretrained("airesearch/wangchanberta-base-att-spm-uncased")
-    scam_model = AutoModelForSequenceClassification.from_pretrained(MODEL_PATH).to(device)
+    scam_model = AutoModelForSequenceClassification.from_pretrained(scam_source).to(device)
     scam_model.eval()
 
     print("✅ โหลดระบบพร้อมใช้งาน! (Thonburian Whisper Medium + WangchanBERTa)")
