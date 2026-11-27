@@ -53,6 +53,12 @@ uvicorn app:app --reload --port 8000
 
 เปิดเว็บเบราว์เซอร์ไปที่: [http://localhost:8000](http://localhost:8000)
 
+### 3. วัดผลความแม่นยำบนชุดทดสอบเสียงจริง (`real_test`)
+
+```bash
+python evaluate.py --windows 5,10,15 --beam-size 1 --vad
+```
+
 ---
 
 ## คุณสมบัติเด่นที่ปรับปรุงแล้ว
