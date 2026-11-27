@@ -33,6 +33,9 @@ REAL_TEST_DIR = os.path.join(BASE_DIR, "real_test")
 HF_WANGCHANBERTA_REPO = "thanawatcauynukul/scamsense-wangchanberta"
 HF_WHISPER_CT2_REPO = "thanawatcauynukul/scamsense-whisper-ct2"
 
+# Whisper decoding settings (ปรับผ่าน env ได้ เช่น WHISPER_BEAM_SIZE=3)
+WHISPER_BEAM_SIZE = int(os.getenv("WHISPER_BEAM_SIZE", "1"))
+
 MAX_UPLOAD_SIZE = 50 * 1024 * 1024  # 50 MB
 ALLOWED_AUDIO_EXTENSIONS = {".m4a", ".wav", ".mp3", ".webm", ".ogg", ".aac", ".flac"}
 CLIP_OPTIONS_MAP = {
@@ -268,7 +271,9 @@ def api_analyze_audio(
             segments, _ = asr_model.transcribe(
                 y,
                 language="th",
-                beam_size=1,
+                beam_size=WHISPER_BEAM_SIZE,
+                vad_filter=True,
+                condition_on_previous_text=False,
             )
             transcript = "".join(seg.text for seg in segments).strip()
             if not transcript:
