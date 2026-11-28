@@ -10,7 +10,6 @@ from contextlib import asynccontextmanager
 from typing import Optional
 
 import librosa
-import soundfile as sf
 import torch
 import torch.nn.functional as F
 from fastapi import FastAPI, File, Form, UploadFile, HTTPException
@@ -198,7 +197,8 @@ def api_analyze_audio(
 
     try:
         if file is not None:
-            suffix = os.path.splitext(file.filename or "audio.webm")[1] or ".webm"
+            raw_ext = os.path.splitext(file.filename or "audio.webm")[1].lower()
+            suffix = raw_ext if raw_ext in ALLOWED_AUDIO_EXTENSIONS else ".webm"
             fd, raw_path = tempfile.mkstemp(suffix=suffix)
             os.close(fd)
             # ป้องกัน file leak: เก็บเข้าลิสต์ทันทีที่สร้าง
@@ -215,6 +215,8 @@ def api_analyze_audio(
                             detail="ไฟล์มีขนาดใหญ่เกินกำหนด (จำกัดไม่เกิน 50MB)",
                         )
                     f.write(chunk)
+            if uploaded_size == 0:
+                raise HTTPException(status_code=400, detail="ไฟล์เสียงว่างเปล่า (0 bytes)")
 
         elif example_name:
             safe_name = os.path.basename(example_name)
@@ -245,6 +247,12 @@ def api_analyze_audio(
                 ffmpeg_cmd,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
+                timeout=60,
+            )
+        except subprocess.TimeoutExpired:
+            raise HTTPException(
+                status_code=408,
+                detail="การแปลงไฟล์เสียงใช้เวลานานเกินกำหนด กรุณาลองไฟล์ที่สั้นลง",
             )
         except FileNotFoundError:
             raise HTTPException(
@@ -294,8 +302,8 @@ def api_analyze_audio(
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(
-            status_code=400,
-            detail=f"เกิดข้อผิดพลาด: {type(e).__name__}: {str(e)}",
+            status_code=500,
+            detail=f"เกิดข้อผิดพลาดภายในระบบ: {type(e).__name__}",
         )
     finally:
         for p in tmp_files:
