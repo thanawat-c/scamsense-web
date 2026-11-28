@@ -66,7 +66,7 @@
             <label class="block text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-2">
               1. อัปโหลดไฟล์ หรือบันทึกเสียงผ่านไมโครโฟน
             </label>
-            <div class="border border-dashed border-zinc-300 rounded-lg p-4 bg-zinc-50/70 hover:border-zinc-400 transition-colors">
+            <div id="drop-zone" class="border border-dashed border-zinc-300 rounded-lg p-4 bg-zinc-50/70 hover:border-zinc-400 transition-colors">
               <input id="file-input" type="file" accept=".m4a,.wav,.mp3,.webm,.ogg,audio/*" class="hidden" />
               <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
                 <button type="button" onclick="document.getElementById('file-input').click()"
@@ -83,7 +83,7 @@
               <p id="rec-timer" class="hidden text-center text-xs font-medium text-red-600 font-mono-num mt-2.5">
                 กำลังบันทึก... 00:00
               </p>
-              <p class="text-center text-[11px] text-zinc-400 mt-2">รองรับไฟล์ .m4a, .wav, .mp3 หรืออัดเสียงสด</p>
+              <p class="text-center text-[11px] text-zinc-400 mt-2">ลากไฟล์เสียงมาวางที่นี่ได้ • รองรับ .m4a, .wav, .mp3 หรืออัดเสียงสด</p>
             </div>
 
             <div id="audio-preview-box" class="hidden mt-3 p-3 rounded-lg bg-zinc-50 border border-zinc-200">
@@ -184,6 +184,16 @@
             class="flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-sm leading-relaxed text-zinc-400 break-words">
             ยังไม่มีข้อความสำหรับวิเคราะห์...
           </div>
+        </div>
+
+        <div id="history-card" class="hidden bg-white border border-zinc-200 rounded-xl shadow-sm p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-semibold tracking-wide text-zinc-500 uppercase">ประวัติการตรวจสอบล่าสุด (คลิกเพื่อดูผลซ้ำ)</span>
+            <button type="button" onclick="clearHistory()" class="text-xs text-zinc-400 hover:text-red-600 font-medium">
+              ล้างประวัติ
+            </button>
+          </div>
+          <div id="history-list" class="space-y-2"></div>
         </div>
       </section>
     </main>
@@ -328,7 +338,7 @@
 
       const scam = Number(data.scam_prob);
       const normal = Number(data.normal_prob);
-      let topBorder, badgeCls, badgeText, headline, scoreColor, mainScore, isRisky;
+      let topBorder, badgeCls, badgeText, headline, scoreColor, mainScore, isRisky, adviceHtml;
 
       if (scam >= 65) {
         topBorder = "border-red-200 border-t-4 border-t-red-600";
@@ -338,6 +348,15 @@
         scoreColor = "text-red-600";
         mainScore = scam.toFixed(1) + "%";
         isRisky = true;
+        adviceHtml = `
+          <div class="mt-4 rounded-lg border border-red-200 bg-red-50/80 px-3.5 py-2.5 text-xs text-red-900 space-y-1">
+            <div class="font-bold text-red-800">คำแนะนำการรับมือทันที:</div>
+            <ul class="list-disc pl-4 space-y-0.5 text-red-800/90">
+              <li><b>ห้ามโอนเงิน</b> ห้ามบอกรหัส OTP เลขบัตรประชาชน หรือกดลิงก์ใดๆ</li>
+              <li><b>วางสายทันที</b> แล้วโทรตรวจสอบกับเบอร์ทางการของหน่วยงานนั้นเอง</li>
+              <li>หากสงสัยหรือได้รับความเสียหาย โทรแจ้งศูนย์ <b>AOC 1441</b> (ตลอด 24 ชม.)</li>
+            </ul>
+          </div>`;
       } else if (scam >= 35) {
         topBorder = "border-amber-200 border-t-4 border-t-amber-500";
         badgeCls = "bg-amber-50 text-amber-800 border-amber-200";
@@ -346,6 +365,10 @@
         scoreColor = "text-amber-600";
         mainScore = scam.toFixed(1) + "%";
         isRisky = true;
+        adviceHtml = `
+          <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900">
+            <span class="font-bold">ข้อควรระวัง:</span> ควรวางสายแล้วตรวจสอบข้อมูลผ่านช่องทางทางการของหน่วยงานก่อนดำเนินการใดๆ และหลีกเลี่ยงการให้ข้อมูลส่วนตัวระหว่างสนทนา
+          </div>`;
       } else {
         topBorder = "border-emerald-200 border-t-4 border-t-emerald-600";
         badgeCls = "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -354,6 +377,7 @@
         scoreColor = "text-emerald-600";
         mainScore = normal.toFixed(1) + "%";
         isRisky = false;
+        adviceHtml = "";
       }
 
       const card = document.getElementById("result-card");
@@ -388,7 +412,7 @@
               <div class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width:${normal}%"></div>
             </div>
           </div>
-        </div>`;
+        </div>${adviceHtml}`;
 
       const tbox = document.getElementById("transcript-box");
       tbox.className = "flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-[15px] leading-relaxed text-zinc-900 break-words";
@@ -401,6 +425,31 @@
     document.getElementById("file-input").addEventListener("change", (e) => {
       const f = e.target.files[0];
       if (!f) return;
+      setSelectedAudioFile(f);
+    });
+
+    // Drag & Drop support for audio upload
+    const dropZone = document.getElementById("drop-zone");
+    ["dragenter", "dragover"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-zinc-900", "bg-zinc-100");
+      });
+    });
+    ["dragleave", "drop"].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-zinc-900", "bg-zinc-100");
+      });
+    });
+    dropZone.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      const validExt = /\.(m4a|wav|mp3|webm|ogg|aac|flac)$/i.test(f.name);
+      if (!f.type.startsWith("audio/") && !validExt) {
+        showError("กรุณาลากเฉพาะไฟล์เสียงที่รองรับ (.m4a, .wav, .mp3, .webm, .ogg)");
+        return;
+      }
       setSelectedAudioFile(f);
     });
 
@@ -568,6 +617,10 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "เกิดข้อผิดพลาดในการวิเคราะห์เสียง");
         renderResult(data);
+        if (!data.empty) {
+          const sourceLabel = selectedFile ? selectedFile.name : selectedExample;
+          saveHistory({ ...data, source: sourceLabel });
+        }
       } catch (err) {
         showError(err.message);
         renderIdle();
@@ -598,6 +651,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "เกิดข้อผิดพลาดในการวิเคราะห์ข้อความ");
         renderResult(data);
+        saveHistory({ ...data, source: "ข้อความที่พิมพ์" });
       } catch (err) {
         showError(err.message);
         renderIdle();
@@ -607,7 +661,86 @@
       }
     }
 
+    // Recent History (localStorage)
+    const HISTORY_KEY = "scamsense_history_v1";
+    let historyItems = [];
+
+    function loadHistory() {
+      try {
+        historyItems = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        if (!Array.isArray(historyItems)) historyItems = [];
+      } catch {
+        historyItems = [];
+      }
+      renderHistory();
+    }
+
+    function saveHistory(entry) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      historyItems.unshift({
+        source: entry.source || "ไม่ระบุแหล่งที่มา",
+        meta: entry.meta,
+        elapsed: entry.elapsed,
+        scam_prob: entry.scam_prob,
+        normal_prob: entry.normal_prob,
+        transcript: entry.transcript,
+        time: timeStr
+      });
+      historyItems = historyItems.slice(0, 8);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+      } catch {}
+      renderHistory();
+    }
+
+    function clearHistory() {
+      historyItems = [];
+      try { localStorage.removeItem(HISTORY_KEY); } catch {}
+      renderHistory();
+    }
+
+    function viewHistoryItem(idx) {
+      const item = historyItems[idx];
+      if (!item) return;
+      showError("");
+      renderResult(item);
+      document.getElementById("result-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderHistory() {
+      const card = document.getElementById("history-card");
+      const list = document.getElementById("history-list");
+      if (!historyItems.length) {
+        card.classList.add("hidden");
+        list.innerHTML = "";
+        return;
+      }
+      card.classList.remove("hidden");
+      list.innerHTML = historyItems.map((item, idx) => {
+        const scam = Number(item.scam_prob);
+        const badge = scam >= 65
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200 font-mono-num">SCAM ${scam.toFixed(1)}%</span>`
+          : scam >= 35
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 font-mono-num">ก้ำกึ่ง ${scam.toFixed(1)}%</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-num">ปกติ ${Number(item.normal_prob).toFixed(1)}%</span>`;
+        return `
+          <button type="button" onclick="viewHistoryItem(${idx})"
+            class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-zinc-200 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-50 transition text-left">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-zinc-800 truncate">${escapeHtml(item.source)}</span>
+                <span class="text-[10px] text-zinc-400 shrink-0">${escapeHtml(item.meta)} &bull; ${escapeHtml(item.time)}</span>
+              </div>
+              <div class="text-[11px] text-zinc-500 truncate mt-0.5">${escapeHtml(item.transcript)}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </button>`;
+      }).join("");
+    }
+
     loadExamples();
+    loadHistory();
   </script>
 </body>
 </html>
