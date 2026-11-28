@@ -12,12 +12,11 @@
 ```text
 scamsense-web/
 ├── app.py                  # FastAPI Backend API และโมเดล inference
+├── evaluate.py             # สคริปต์วัดผล Benchmark บนชุดทดสอบเสียงจริง
 ├── templates/
 │   └── index.html          # Frontend UI (TailwindCSS + JavaScript)
-├── models/
-│   ├── WangchanBERTa/      # โมเดล Sequence Classification
-│   └── whisper-th-medium-ct2/  # โมเดล faster-whisper CTranslate2
-├── real_test/              # ชุดไฟล์เสียงทดสอบ (.m4a, .wav, .mp3)
+├── models/                 # (Optional) แคชโมเดลในเครื่อง หากไม่มีจะดึงจาก Hugging Face อัตโนมัติ
+├── real_test/              # ชุดไฟล์เสียงทดสอบจริง 60 คลิป (.m4a)
 ├── requirements.txt        # Python Dependencies
 ├── .gitignore
 └── README.md
