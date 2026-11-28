@@ -206,6 +206,7 @@
     let selectedFile = null;
     let selectedExample = null;
     let selectedWindow = "15 วินาที";
+    let currentObjectUrl = null;
     let mediaRecorder = null;
     let audioChunks = [];
     let recTimerId = null;
@@ -318,6 +319,10 @@
         card.innerHTML = `
           <div class="text-sm font-semibold text-zinc-900">ไม่พบเสียงพูดในไฟล์ที่เลือก</div>
           <p class="text-xs text-zinc-500 mt-1">กรุณาตรวจสอบไมโครโฟนหรือลองเลือกไฟล์เสียงอื่น</p>`;
+        const tbox = document.getElementById("transcript-box");
+        tbox.className = "flex-1 rounded-lg bg-zinc-50 border border-zinc-200 p-4 text-sm leading-relaxed text-zinc-400 break-words";
+        tbox.textContent = "ไม่พบเสียงพูดในคลิปที่เลือก...";
+        document.getElementById("transcript-hint").textContent = "แสดงข้อความที่ถอดได้พร้อมคำเฝ้าระวัง";
         return;
       }
 
@@ -399,18 +404,28 @@
       setSelectedAudioFile(f);
     });
 
+    function revokeCurrentObjectUrl() {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+    }
+
     function setSelectedAudioFile(file) {
       showError("");
+      revokeCurrentObjectUrl();
       selectedFile = file;
       selectedExample = null;
       highlightExampleRow(null);
-      document.getElementById("audio-player").src = URL.createObjectURL(file);
+      currentObjectUrl = URL.createObjectURL(file);
+      document.getElementById("audio-player").src = currentObjectUrl;
       document.getElementById("audio-filename").textContent = file.name;
       document.getElementById("audio-preview-box").classList.remove("hidden");
       renderReady(file.name);
     }
 
     function clearAudio() {
+      revokeCurrentObjectUrl();
       selectedFile = null;
       selectedExample = null;
       document.getElementById("file-input").value = "";
@@ -510,6 +525,7 @@
 
     function selectExample(filename) {
       showError("");
+      revokeCurrentObjectUrl();
       selectedFile = null;
       selectedExample = filename;
       document.getElementById("file-input").value = "";
