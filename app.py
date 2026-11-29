@@ -44,6 +44,47 @@ CLIP_OPTIONS_MAP = {
     "เต็มคลิป": None,
 }
 
+# กฎจำแนกประเภทมุกมิจฉาชีพเบื้องต้น (แสดงเสริมเมื่อโมเดลประเมินความเสี่ยง >= 35%)
+SCAM_CATEGORY_RULES = [
+    (
+        "แอบอ้างเจ้าหน้าที่ / คดีความ",
+        [
+            "ตำรวจ", "สารวัตร", "กองปราบ", "หมายจับ", "ศาล", "คดี",
+            "ผิดกฎหมาย", "พัสดุผิดกฎหมาย", "กรมสรรพากร", "สรรพากร",
+            "ปปง", "ดีเอสไอ", "dsi", "อัยการ", "ยาเสพติด", "สวมรอย", "ฝ่ายกฎหมาย",
+        ],
+    ),
+    (
+        "แอบอ้างธนาคาร / หลอกขอ OTP",
+        [
+            "otp", "โอทีพี", "รหัสหกหลัก", "รหัสผ่าน", "อายัดบัญชี",
+            "บัญชีถูกระงับ", "ธุรกรรมผิดปกติ", "ฝ่ายความปลอดภัย", "ธนาคาร",
+            "บัตรเครดิต", "ถูกแฮ็ก", "โอนออก", "ยืนยันตัวตน",
+        ],
+    ),
+    (
+        "หลอกถูกรางวัล / เรียกเก็บค่าธรรมเนียม",
+        [
+            "รางวัล", "เงินสด", "สุ่มเบอร์", "โชคดี", "ค่าธรรมเนียม",
+            "รับรางวัล", "สิทธิ์จะถูกยกเลิก",
+        ],
+    ),
+    (
+        "หลอกลงทุน / งานออนไลน์",
+        [
+            "ลงทุน", "กำไร", "ผลตอบแทน", "พาร์ทไทม์", "งานออนไลน์",
+            "กดไลก์", "รีวิวสินค้า", "เงินประกัน", "มัดจำ", "แอดไลน์", "ไม่มีความเสี่ยง",
+        ],
+    ),
+    (
+        "แอบอ้างคนรู้จัก / ยืมเงินด่วน / ทวงหนี้",
+        [
+            "ยืมเงิน", "มือถือพัง", "เบอร์เพื่อน", "เรื่องด่วน",
+            "ค้างชำระ", "สินเชื่อ", "ติดตามหนี้", "หนี้สิน", "โอนเงิน",
+        ],
+    ),
+]
+
 # Find FFmpeg binary
 FFMPEG_BIN = shutil.which("ffmpeg")
 if not FFMPEG_BIN:
@@ -130,6 +171,20 @@ def classify_transcript(transcript: str):
     return normal_prob, scam_prob
 
 
+def detect_scam_category(transcript: str, scam_prob: float) -> Optional[str]:
+    if scam_prob < 35.0:
+        return None
+    lower_text = transcript.lower()
+    best_cat = None
+    best_hits = 0
+    for category, keywords in SCAM_CATEGORY_RULES:
+        hits = sum(1 for kw in keywords if kw.lower() in lower_text)
+        if hits > best_hits:
+            best_hits = hits
+            best_cat = category
+    return best_cat or "พฤติกรรมเข้าข่ายหลอกลวงทั่วไป"
+
+
 # ==========================================
 # Routes
 # ==========================================
@@ -173,6 +228,7 @@ def api_analyze_text(req: TextRequest):
         "transcript": transcript,
         "normal_prob": normal_prob,
         "scam_prob": scam_prob,
+        "scam_category": detect_scam_category(transcript, scam_prob),
         "elapsed": elapsed,
         "meta": "โหมดข้อความ (Text)",
     }
@@ -294,6 +350,7 @@ def api_analyze_audio(
             "transcript": transcript,
             "normal_prob": normal_prob,
             "scam_prob": scam_prob,
+            "scam_category": detect_scam_category(transcript, scam_prob),
             "elapsed": elapsed,
             "meta": f"ช่วงเวลา {clip_option}",
         }
