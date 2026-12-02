@@ -8,5 +8,6 @@ venv/
 models/
 real_test/
 evaluate.py
+docs/
 README.md
 .vscode/
