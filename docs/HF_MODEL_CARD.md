@@ -36,6 +36,13 @@ Fine-tuned **WangchanBERTa** (`airesearch/wangchanberta-base-att-spm-uncased`) m
 - **Seed:** `42`
 - **Training Strategy:** Trained on Thai scam/normal call scripts and evaluated on a dedicated 60-clip real human audio test set (`real_test`) across quiet, noisy, and phone-speaker conditions.
 
+## Evaluation Results
+- **Main Test Set (`n = 2,129`, 15s):** Accuracy **99.34%** | Precision **99.31%** | Recall **99.31%** | F1 **0.9931** | ROC-AUC **0.9998** (#1 out of 7 models)
+- **Real Human Voice Test Set (`real_test`, `n = 60`):**
+  - 5s: F1 **0.889** (Acc 90.0%, Precision 100%, Recall 80.0%)
+  - 10s: F1 **0.947** (Acc 95.0%, Precision 100%, Recall 90.0%)
+  - 15s: F1 **0.929**
+
 ## Usage
 
 ```python

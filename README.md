@@ -60,23 +60,54 @@ flowchart LR
 
 ---
 
-## ผลการประเมินบนเสียงคนจริง (Real-World Benchmark)
+## ผลการทดลองและเปรียบเทียบโมเดล (Experimental Results)
 
-ผลทดสอบ A/B Benchmark บนชุดตัวอย่างเสียงคนจริง (`real_test`, Balanced Sample 10 คลิป) ด้วยสคริปต์ [`evaluate.py`](./evaluate.py):
+### 1. เปรียบเทียบ 7 โมเดลบนชุดทดสอบหลัก (`n = 2,129` คลิป · ช่วงเวลา 15 วินาที)
+จากการทดลองเปรียบเทียบใน [`notebooks/99_compare_results.ipynb`](./notebooks/99_compare_results.ipynb) โมเดล **WangchanBERTa** ทำคะแนนสูงสุดเป็นอันดับ 1 ในทุกตัวชี้วัด:
 
-| การตั้งค่า Whisper | ช่วงเวลา (Time Window) | Accuracy | Precision | Recall | F1-Score | เวลาเฉลี่ย/คลิป (CPU) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `beam_size=1` | 5 วินาที | 90.00% | 100.00% | 80.00% | 88.89% | **9.11s** |
-| `beam_size=1` | **15 วินาที** | **100.00%** | **100.00%** | **100.00%** | **100.00%** | **14.59s** |
-| `beam_size=3 + VAD` | 5 วินาที | 90.00% | 100.00% | 80.00% | 88.89% | 11.46s |
-| `beam_size=3 + VAD` | **15 วินาที** | **100.00%** | **100.00%** | **100.00%** | **100.00%** | 19.18s |
+| อันดับ | โมเดล (Method) | Accuracy | Precision (Scam) | Recall (Scam) | F1-Score (Scam) | ROC-AUC |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| 🥇 | **WangchanBERTa (Deployed)** | **99.34%** | 99.31% | **99.31%** | **0.9931** | **0.9998** |
+| 🥈 | wav2vec2 (Fine-tuned) | 98.83% | 98.53% | 99.01% | 0.9877 | 0.9991 |
+| 🥉 | TF-IDF + Logistic Regression | 98.78% | **99.50%** | 97.93% | 0.9871 | 0.9989 |
+| 4 | wav2vec2 (Frozen) | 97.23% | 97.32% | 96.84% | 0.9708 | 0.9954 |
+| 5 | CNN (Spectrogram) | 91.97% | 90.33% | 93.09% | 0.9169 | 0.9747 |
+| 6 | MFCC + SVM | 77.31% | 72.01% | 85.59% | 0.7821 | 0.8702 |
+| 7 | LLM (Zero-shot) | 67.64% | 85.53% | 38.50% | 0.5310 | 0.6629 |
 
-**ข้อค้นพบจากการทดลอง (Key Findings):**
-- ช่วงเวลา **5 วินาทีแรก** บางสายยังอยู่ในช่วงทักทายหรือเสียงเพี้ยนจากคำเฉพาะ ทำให้เกิด False Negative ได้เล็กน้อย (Recall 80%)
-- ช่วงเวลา **15 วินาที** เป็นจุดที่เหมาะสมที่สุด (Sweet Spot) สามารถจับเจตนาหลอกลวงได้อย่างแม่นยำ 100% บนชุดทดสอบ
-- การตั้ง `beam_size=1` ร่วมกับ `vad_filter=True` ให้สมดุลระหว่างความเร็วและความแม่นยำดีที่สุดสำหรับการรันบน CPU
+### 2. การทดสอบ Domain Shift บนเสียงคนจริง (`real_test`, `n = 60` คลิป)
+วัดค่า **F1-Score (Scam)** แยกตามความยาวเสียง 5 วิ / 10 วิ / 15 วิ จาก [`notebooks/40_real_test.ipynb`](./notebooks/40_real_test.ipynb):
 
-> สามารถรันวัดผลครบทั้ง 60 คลิปในเครื่องได้ด้วยคำสั่ง:
+| โมเดล (Method) | F1 @ 5 วินาที | F1 @ 10 วินาที | F1 @ 15 วินาที |
+| :--- | :---: | :---: | :---: |
+| **WangchanBERTa (Deployed)** | **0.889** *(Acc 90.0%, P 100%, R 80%)* | **0.947** *(Acc 95.0%, P 100%, R 90%)* | **0.929** |
+| TF-IDF + Logistic Regression | 0.500 | 0.846 | 0.909 |
+| LLM (Zero-shot) | 0.235 | 0.605 | 0.931 |
+| wav2vec2 (Fine-tuned) | 0.723 | 0.868 | 0.800 |
+| CNN (Spectrogram) | — | — | 0.698 |
+| MFCC + SVM | — | — | 0.651 |
+| wav2vec2 (Frozen) | 0.605 | 0.578 | 0.636 |
+
+**ข้อค้นพบสำคัญ (Key Findings):**
+- **Early Detection ดีที่สุด:** **WangchanBERTa** ชนะทุกโมเดลขาดลอยในช่วงต้นสาย (**5 วิ F1 = 0.889** และ **10 วิ F1 = 0.947**) ด้วย Precision **100%** (ไม่เตือนผิดบนสายปกติแม้แต่สายเดียว)
+- **ทนทานต่อ Domain Shift (TTS → เสียงคนจริง):** โมเดลกลุ่ม Audio-only (`wav2vec2`, `CNN`, `MFCC+SVM`) คะแนนตกลงอย่างชัดเจนเมื่อเจอเสียงคนจริง/เสียงรบกวน ขณะที่ Pipeline **Whisper + WangchanBERTa** รักษาความแม่นยำได้สูงสุดถึง 95%
+- **Inference บน CPU:** การตั้ง `beam_size=1` ร่วมกับ `vad_filter=True` ให้สมดุลระหว่างความเร็วและความแม่นยำดีที่สุดสำหรับการรันบนเครื่องทั่วไปโดยไม่ต้องใช้ GPU
+
+---
+
+## Training & Experiment Notebooks (`notebooks/`)
+
+| ไฟล์ Notebook | รายละเอียด |
+| :--- | :--- |
+| [`00_setup_data.ipynb`](./notebooks/00_setup_data.ipynb) | เตรียมข้อมูลและแบ่ง Train/Val/Test Split |
+| [`01_transcribe_whisper.ipynb`](./notebooks/01_transcribe_whisper.ipynb) | ถอดเสียงบทสนทนาด้วย Thonburian Whisper |
+| [`30_tfidf_lr.ipynb`](./notebooks/30_tfidf_lr.ipynb) | เทรนและวัดผล Baseline TF-IDF + Logistic Regression |
+| [`31_wangchanberta.ipynb`](./notebooks/31_wangchanberta.ipynb) | **Fine-tune โมเดลหลัก WangchanBERTa (3 Epochs, lr=2e-5)** |
+| [`32_llm.ipynb`](./notebooks/32_llm.ipynb) | ทดลองเปรียบเทียบกับ LLM Zero-shot |
+| [`40_real_test.ipynb`](./notebooks/40_real_test.ipynb) | วัดผลทุกโมเดลบนชุดเสียงคนจริง 60 คลิป (5s / 10s / 15s) |
+| [`99_compare_results.ipynb`](./notebooks/99_compare_results.ipynb) | รวมตาราง กราฟเปรียบเทียบ และ Error Analysis ทุกวิธี |
+
+> สามารถรันวัดผลบนเครื่องได้เองด้วยคำสั่ง:
 > ```bash
 > python evaluate.py --windows 5,10,15 --beam-size 1 --vad
 > ```
@@ -100,6 +131,7 @@ scamsense-web/
 ├── docs/
 │   ├── demo-preview.jpg    # ภาพตัวอย่างหน้าเว็บ
 │   └── HF_MODEL_CARD.md    # Model Card สำหรับหน้า Hugging Face Hub
+├── notebooks/              # Jupyter/Colab Notebooks การเทรนและเปรียบเทียบผลทั้งหมด
 ├── evaluate.py             # สคริปต์วัดผล Benchmark บนชุดทดสอบเสียงจริง
 ├── real_test/              # ชุดไฟล์เสียงทดสอบจริง 60 คลิป (.m4a)
 ├── Dockerfile              # Docker Image (CPU-only PyTorch + FFmpeg) สำหรับ HF Spaces

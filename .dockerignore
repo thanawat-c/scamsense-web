@@ -9,5 +9,6 @@ models/
 real_test/
 evaluate.py
 docs/
+notebooks/
 README.md
 .vscode/
