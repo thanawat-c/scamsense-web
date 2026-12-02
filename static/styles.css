@@ -1,0 +1,40 @@
+body {
+  font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  background-color: #FAFAFA;
+  color: #09090B;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid #E4E4E7;
+  border-top-color: #18181B;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
+.rec-dot {
+  animation: pulseDot 1s ease-in-out infinite;
+}
