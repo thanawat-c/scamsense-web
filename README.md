@@ -11,10 +11,17 @@
 
 ```text
 scamsense-web/
-├── app.py                  # FastAPI Backend API และโมเดล inference
-├── evaluate.py             # สคริปต์วัดผล Benchmark บนชุดทดสอบเสียงจริง
+├── app.py                  # FastAPI entry point และ API routes
+├── config.py               # การตั้งค่าพาธ, โมเดล, และกฎหมวดหมู่มิจฉาชีพ
+├── services/
+│   ├── asr.py              # บริการแปลง/ตัดเสียงด้วย FFmpeg และถอดเสียงด้วย Whisper
+│   └── classifier.py       # บริการจำแนกข้อความด้วย WangchanBERTa และระบุประเภทมุก
+├── static/
+│   ├── app.js              # Frontend JavaScript
+│   └── styles.css          # Custom CSS
 ├── templates/
-│   └── index.html          # Frontend UI (TailwindCSS + JavaScript)
+│   └── index.html          # หน้าเว็บหลัก (TailwindCSS)
+├── evaluate.py             # สคริปต์วัดผล Benchmark บนชุดทดสอบเสียงจริง
 ├── models/                 # (Optional) แคชโมเดลในเครื่อง หากไม่มีจะดึงจาก Hugging Face อัตโนมัติ
 ├── real_test/              # ชุดไฟล์เสียงทดสอบจริง 60 คลิป (.m4a)
 ├── requirements.txt        # Python Dependencies
