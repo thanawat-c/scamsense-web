@@ -42,6 +42,12 @@ class TextRequest(BaseModel):
     text: str
 
 
+@app.get("/health")
+def health():
+    models_ready = asr_service.model is not None and classifier_service.model is not None
+    return {"status": "ok" if models_ready else "loading", "models_loaded": models_ready}
+
+
 @app.get("/")
 def index():
     if not os.path.isfile(INDEX_HTML_PATH):

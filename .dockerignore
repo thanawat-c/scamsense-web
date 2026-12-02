@@ -1,0 +1,12 @@
+.git/
+.gitignore
+.DS_Store
+__pycache__/
+*.pyc
+venv/
+.venv/
+models/
+real_test/
+evaluate.py
+README.md
+.vscode/
