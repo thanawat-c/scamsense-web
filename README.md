@@ -1,13 +1,15 @@
 # ScamSense TH — Thai Call-Center Scam Detection (Early 5–15s)
 
-[![Hugging Face Classifier](https://img.shields.io/badge/%F0%9F%A4%97%20Model-WangchanBERTa%20Scam-yellow)](https://huggingface.co/thanawatcauynukul/scamsense-wangchanberta)
-[![Hugging Face ASR](https://img.shields.io/badge/%F0%9F%A4%97%20ASR-Whisper%20TH%20CT2%20INT8-blue)](https://huggingface.co/thanawatcauynukul/scamsense-whisper-ct2)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688)](https://fastapi.tiangolo.com/)
-[![Docker](https://img.shields.io/badge/Deploy-Docker%20%2F%20HF%20Spaces-2496ED)](./Dockerfile)
+[![Hugging Face Classifier](https://img.shields.io/badge/HuggingFace-WangchanBERTa-FFD21E?style=flat-square&logo=huggingface&logoColor=black)](https://huggingface.co/thanawatcauynukul/scamsense-wangchanberta)
+[![Hugging Face ASR](https://img.shields.io/badge/HuggingFace-Whisper_TH_CT2_INT8-3B82F6?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/thanawatcauynukul/scamsense-whisper-ct2)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Docker](https://img.shields.io/badge/Deploy-Docker_HF_Spaces-2496ED?style=flat-square&logo=docker&logoColor=white)](./Dockerfile)
 
 **ScamSense TH** คือระบบ AI สำหรับคัดกรองและประเมินความเสี่ยงสายสนทนาแก๊งคอลเซ็นเตอร์ภาษาไทย **ตั้งแต่ 5–15 วินาทีแรกของการสนทนา (Early Detection)** ออกแบบให้ทำงานแบบ **100% Local / Open-Source (Privacy-First)** โดยไม่ต้องส่งเสียงสนทนาออกไปยัง API ภายนอก
 
-![ScamSense TH Demo](docs/demo-preview.jpg)
+<p align="center">
+  <img src="./docs/demo-preview.jpg" alt="ScamSense TH Demo" width="100%" />
+</p>
 
 ---
 
