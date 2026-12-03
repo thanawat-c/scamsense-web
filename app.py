@@ -22,13 +22,32 @@ from services import ASRService, ScamClassifierService
 asr_service = ASRService()
 classifier_service = ScamClassifierService()
 model_lock = threading.Lock()
+models_ready_event = threading.Event()
+model_load_error: Exception | None = None
+
+
+def _load_models_background() -> None:
+    global model_load_error
+    try:
+        asr_service.load()
+        classifier_service.load()
+        print("✅ โหลดระบบพร้อมใช้งาน! (Thonburian Whisper Medium + WangchanBERTa)")
+    except Exception as exc:
+        model_load_error = exc
+        traceback.print_exc()
+    finally:
+        models_ready_event.set()
+
+
+def ensure_models_ready() -> None:
+    models_ready_event.wait(timeout=180)
+    if model_load_error is not None:
+        raise RuntimeError(f"โหลดโมเดลไม่สำเร็จ: {model_load_error}")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    asr_service.load()
-    classifier_service.load()
-    print("✅ โหลดระบบพร้อมใช้งาน! (Thonburian Whisper Medium + WangchanBERTa)")
+    threading.Thread(target=_load_models_background, daemon=True).start()
     yield
 
 
@@ -62,6 +81,7 @@ def api_analyze_text(req: TextRequest):
         raise HTTPException(status_code=400, detail="กรุณากรอกข้อความก่อนวิเคราะห์")
 
     start = time.time()
+    ensure_models_ready()
     with model_lock:
         normal_prob, scam_prob = classifier_service.classify(transcript)
 
@@ -113,6 +133,7 @@ def api_analyze_audio(
 
         audio_array = asr_service.preprocess_audio(raw_path, clip_duration)
 
+        ensure_models_ready()
         with model_lock:
             transcript = asr_service.transcribe(audio_array)
             if not transcript:
