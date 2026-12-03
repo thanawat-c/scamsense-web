@@ -8,7 +8,7 @@
 
 **ScamSense TH** คือระบบ AI สำหรับคัดกรองและประเมินความเสี่ยงสายสนทนาแก๊งคอลเซ็นเตอร์ภาษาไทย **ตั้งแต่ 5–15 วินาทีแรกของการสนทนา (Early Detection)** ออกแบบให้ทำงานแบบ **100% Local / Open-Source (Privacy-First)** โดยไม่ต้องส่งเสียงสนทนาออกไปยัง API ภายนอก
 
-🌐 **Live Demo (24/7 on Azure Container Apps):** [https://scamsense-web.nicehill-b4a8b476.japaneast.azurecontainerapps.io](https://scamsense-web.nicehill-b4a8b476.japaneast.azurecontainerapps.io) *(หากไม่ได้เปิดใช้งานนาน เครื่องจะหลับประหยัดพลังงานและใช้เวลาตื่น ~25 วินาทีในครั้งแรก)*
+🌐 **Live Demo:** [https://scamsense-web.nicehill-b4a8b476.japaneast.azurecontainerapps.io](https://scamsense-web.nicehill-b4a8b476.japaneast.azurecontainerapps.io) *(Hosted on Azure Container Apps · Serverless Scale-to-Zero)*
 
 <p align="center">
   <img src="./docs/demo-preview.jpg" alt="ScamSense TH Demo" width="100%" />
