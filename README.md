@@ -139,7 +139,9 @@ scamsense-web/
 ├── notebooks/              # Jupyter/Colab Notebooks การเทรนและเปรียบเทียบผลทั้งหมด
 ├── evaluate.py             # สคริปต์วัดผล Benchmark บนชุดทดสอบเสียงจริง
 ├── real_test/              # ชุดไฟล์เสียงทดสอบจริง 60 คลิป (.m4a)
-├── Dockerfile              # Docker Image (CPU-only PyTorch + FFmpeg) สำหรับ HF Spaces
+├── .github/workflows/
+│   └── docker-publish.yml  # CI/CD Build & Push Docker Image ไปยัง GHCR อัตโนมัติ
+├── Dockerfile              # Docker Image (CPU-only PyTorch + FFmpeg + Pre-baked Models)
 ├── requirements.txt        # Python Dependencies
 └── README.md
 ```
@@ -161,7 +163,7 @@ uvicorn app:app --reload --port 8000
 ```
 เปิดเบราว์เซอร์ที่ [http://localhost:8000](http://localhost:8000) *(เมื่อรันครั้งแรก ระบบจะดาวน์โหลดโมเดลจาก Hugging Face Hub อัตโนมัติ)*
 
-### 2. รันด้วย Docker / Deploy บน Hugging Face Spaces
+### 2. รันด้วย Docker / Deploy บน Azure Container Apps
 ```bash
 docker build -t scamsense-th .
 docker run -p 7860:7860 scamsense-th
