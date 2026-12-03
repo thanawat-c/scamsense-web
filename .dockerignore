@@ -8,7 +8,6 @@ venv/
 models/
 real_test/
 evaluate.py
-start_public.sh
 docs/
 notebooks/
 README.md
