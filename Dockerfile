@@ -22,6 +22,12 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir -r requirements.txt
 
+# Pre-download Hugging Face models into the image for fast cold starts on Cloud
+RUN python -c "from huggingface_hub import snapshot_download; \
+    snapshot_download('thanawatcauynukul/scamsense-whisper-ct2'); \
+    snapshot_download('thanawatcauynukul/scamsense-wangchanberta'); \
+    snapshot_download('airesearch/wangchanberta-base-att-spm-uncased')"
+
 # Copy application source files
 COPY --chown=user app.py config.py ./
 COPY --chown=user services ./services
